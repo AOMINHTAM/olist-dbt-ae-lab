@@ -1,0 +1,7 @@
+olist_ae_practice:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: 'D:/gehihi/AE/AE_project/warehouse.duckdb'
+      threads: 4

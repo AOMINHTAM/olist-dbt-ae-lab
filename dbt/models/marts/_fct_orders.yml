@@ -1,0 +1,121 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: "Bảng fact trung tâm ở mức grain 1 đơn hàng (order_id), tổng hợp doanh thu, thanh toán, đánh giá và SLA giao hàng."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: order_id
+        data_type: varchar
+        description: "Khóa chính duy nhất của đơn hàng."
+        data_tests:
+          - not_null
+          - unique
+      - name: customer_id
+        data_type: varchar
+        description: "Khóa định danh khách hàng gắn với từng đơn hàng."
+        data_tests:
+          - not_null
+      - name: customer_unique_id
+        data_type: varchar
+        description: "Khóa ngoại định danh duy nhất một khách hàng thực tế, nối sang dim_customers."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_unique_id
+      - name: order_status
+        data_type: varchar
+        description: "Trạng thái hiện tại của đơn hàng (delivered, shipped, canceled, v.v.)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['approved', 'canceled', 'created', 'delivered', 'invoiced', 'processing', 'shipped', 'unavailable']
+      - name: order_purchase_timestamp
+        data_type: timestamp
+        description: "Thời điểm khách hàng đặt đơn."
+        data_tests:
+          - not_null
+      - name: order_approved_at
+        data_type: timestamp
+        description: "Thời điểm thanh toán đơn hàng được duyệt."
+      - name: order_delivered_carrier_date
+        data_type: timestamp
+        description: "Thời điểm bàn giao đơn hàng cho đơn vị vận chuyển."
+      - name: order_delivered_customer_date
+        data_type: timestamp
+        description: "Thời điểm khách hàng thực nhận đơn hàng."
+      - name: order_estimated_delivery_date
+        data_type: timestamp
+        description: "Ngày giao hàng dự kiến cam kết với khách."
+        data_tests:
+          - not_null
+      - name: item_count
+        data_type: bigint
+        description: "Tổng số lượng sản phẩm (line items) trong đơn hàng."
+        data_tests:
+          - not_null
+          - non_negative
+      - name: total_price
+        data_type: double
+        description: "Tổng tiền hàng chưa bao gồm phí vận chuyển."
+        data_tests:
+          - not_null
+          - non_negative
+      - name: total_freight_value
+        data_type: double
+        description: "Tổng phí vận chuyển của đơn hàng."
+        data_tests:
+          - not_null
+          - non_negative
+      - name: total_order_cost
+        data_type: double
+        description: "Tổng giá trị đơn hàng (total_price + total_freight_value)."
+        data_tests:
+          - not_null
+          - non_negative
+      - name: total_payment_value
+        data_type: double
+        description: "Tổng số tiền khách hàng đã thanh toán qua các phương thức."
+        data_tests:
+          - not_null
+          - non_negative
+      - name: max_installments
+        data_type: bigint
+        description: "Số kỳ trả góp tối đa trong các lượt thanh toán của đơn."
+        data_tests:
+          - not_null
+          - non_negative
+      - name: primary_payment_type
+        data_type: varchar
+        description: "Phương thức thanh toán có giá trị cao nhất của đơn hàng."
+      - name: review_count
+        data_type: bigint
+        description: "Số lượt đánh giá ghi nhận cho đơn hàng."
+        data_tests:
+          - not_null
+          - non_negative
+      - name: avg_review_score
+        data_type: double
+        description: "Điểm đánh giá trung bình (thang 1-5) của đơn hàng."
+      - name: latest_review_date
+        data_type: timestamp
+        description: "Thời điểm tạo đánh giá gần nhất của đơn hàng."
+      - name: delivery_status
+        data_type: varchar
+        description: "Phân loại trạng thái giao hàng (On Time, Delayed, Pending Delivery)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Pending Delivery', 'On Time', 'Delayed']
+      - name: delay_days
+        data_type: bigint
+        description: "Số ngày giao trễ so với ngày dự kiến (âm hoặc 0 nếu đúng hạn)."
+      - name: is_delayed
+        data_type: boolean
+        description: "Cờ đánh dấu đơn hàng giao trễ (true/false, null nếu chưa giao)."

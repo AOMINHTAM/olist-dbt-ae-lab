@@ -1,0 +1,41 @@
+version: 2
+
+models:
+  - name: dim_products
+    description: "Dimension sản phẩm theo grain 1 dòng = 1 product_id, kèm tên danh mục đã dịch sang tiếng Anh."
+    columns:
+      - name: product_id
+        description: "Khóa chính sản phẩm"
+        data_tests:
+          - not_null
+          - unique
+      - name: product_category_name
+        description: "Tên danh mục gốc tiếng Bồ Đào Nha"
+      - name: product_category_name_english
+        description: "Tên danh mục tiếng Anh (fallback về tên gốc hoặc unknown nếu chưa có bản dịch)"
+        data_tests:
+          - not_null
+      - name: product_name_length
+        description: "Độ dài tên sản phẩm (số ký tự)"
+      - name: product_description_length
+        description: "Độ dài mô tả sản phẩm (số ký tự)"
+      - name: product_photos_qty
+        description: "Số lượng ảnh sản phẩm"
+        data_tests:
+          - non_negative
+      - name: product_weight_g
+        description: "Trọng lượng sản phẩm (gram)"
+        data_tests:
+          - non_negative
+      - name: product_length_cm
+        description: "Chiều dài sản phẩm (cm)"
+        data_tests:
+          - non_negative
+      - name: product_height_cm
+        description: "Chiều cao sản phẩm (cm)"
+        data_tests:
+          - non_negative
+      - name: product_width_cm
+        description: "Chiều rộng sản phẩm (cm)"
+        data_tests:
+          - non_negative

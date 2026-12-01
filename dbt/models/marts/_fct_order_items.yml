@@ -1,0 +1,70 @@
+version: 2
+
+models:
+  - name: fct_order_items
+    description: "Bảng Fact chi tiết món hàng theo grain 1 dòng = 1 (order_id, order_item_id), nối đầy đủ fct_orders, dim_customers và dim_products."
+    data_tests:
+      - composite_unique:
+          arguments:
+            columns:
+              - order_id
+              - order_item_id
+    columns:
+      - name: order_item_key
+        description: "Khóa chính surrogate của chi tiết món hàng (order_id + order_item_id)"
+        data_tests:
+          - not_null
+          - unique
+      - name: order_id
+        description: "Khóa ngoại nối sang fct_orders"
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+      - name: order_item_id
+        description: "Số thứ tự món hàng trong đơn"
+        data_tests:
+          - not_null
+      - name: product_id
+        description: "Khóa ngoại nối sang dim_products"
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+      - name: seller_id
+        description: "Mã định danh nhà bán hàng cung cấp món hàng"
+        data_tests:
+          - not_null
+      - name: customer_unique_id
+        description: "Khóa ngoại nối sang dim_customers"
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_unique_id
+      - name: order_status
+        description: "Trạng thái hiện tại của đơn hàng chứa món hàng"
+      - name: order_purchase_timestamp
+        description: "Thời điểm khách hàng đặt đơn"
+      - name: shipping_limit_date
+        description: "Hạn chót nhà bán hàng phải bàn giao món hàng cho đơn vị vận chuyển"
+      - name: price
+        description: "Giá bán món hàng"
+        data_tests:
+          - not_null
+          - non_negative
+      - name: freight_value
+        description: "Phí vận chuyển món hàng"
+        data_tests:
+          - not_null
+          - non_negative
+      - name: total_item_value
+        description: "Tổng giá trị món hàng (price + freight_value)"
+        data_tests:
+          - not_null
+          - non_negative

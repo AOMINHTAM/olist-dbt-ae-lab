@@ -1,0 +1,217 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: "Staging view cho bảng đơn hàng nguồn, giữ nguyên grain 1 dòng = 1 order_id và ép kiểu các mốc thời gian."
+    columns:
+      - name: order_id
+        description: "Khóa chính duy nhất của đơn hàng."
+        data_tests:
+          - not_null
+          - unique
+      - name: customer_id
+        description: "Khóa ngoại định danh khách hàng gắn theo từng đơn hàng, nối sang stg_customers."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: order_status
+        description: "Trạng thái hiện tại của đơn hàng."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['approved', 'canceled', 'created', 'delivered', 'invoiced', 'processing', 'shipped', 'unavailable']
+      - name: order_purchase_timestamp
+        description: "Thời điểm khách hàng đặt đơn (đã ép kiểu timestamp)."
+      - name: order_approved_at
+        description: "Thời điểm thanh toán đơn hàng được duyệt (có thể null với đơn hủy/chưa duyệt)."
+      - name: order_delivered_carrier_date
+        description: "Thời điểm bàn giao đơn hàng cho đơn vị vận chuyển."
+      - name: order_delivered_customer_date
+        description: "Thời điểm khách hàng thực nhận đơn hàng (null nếu chưa giao)."
+      - name: order_estimated_delivery_date
+        description: "Ngày giao hàng dự kiến cam kết với khách hàng."
+
+  - name: stg_customers
+    description: "Staging view cho bảng khách hàng nguồn, grain 1 dòng = 1 customer_id, đã chuẩn hóa tên cột địa lý."
+    columns:
+      - name: customer_id
+        description: "Khóa chính khách hàng gắn riêng cho từng đơn hàng."
+        data_tests:
+          - not_null
+          - unique
+      - name: customer_unique_id
+        description: "Mã định danh duy nhất của một khách hàng thực tế xuyên suốt nhiều lần mua."
+        data_tests:
+          - not_null
+      - name: zip_code
+        description: "Mã bưu chính khu vực giao hàng (5 chữ số đầu của mã bưu điện Brazil)."
+      - name: city
+        description: "Tên thành phố của khách hàng."
+      - name: state
+        description: "Mã bang của khách hàng (2 ký tự, ví dụ SP, RJ)."
+
+  - name: stg_category_translation
+    description: "Staging view bảng ánh xạ dịch tên danh mục sản phẩm từ tiếng Bồ Đào Nha sang tiếng Anh, grain 1 dòng = 1 product_category_name."
+    columns:
+      - name: product_category_name
+        description: "Khóa chính tên danh mục sản phẩm gốc bằng tiếng Bồ Đào Nha."
+        data_tests:
+          - not_null
+          - unique
+      - name: product_category_name_english
+        description: "Tên danh mục sản phẩm đã dịch sang tiếng Anh."
+        data_tests:
+          - not_null
+
+  - name: stg_products
+    description: "Staging view thông tin sản phẩm, grain 1 dòng = 1 product_id, đã sửa lỗi chính tả tên cột nguồn."
+    columns:
+      - name: product_id
+        description: "Khóa chính duy nhất của sản phẩm."
+        data_tests:
+          - not_null
+          - unique
+      - name: product_category_name
+        description: "Khóa ngoại tên danh mục tiếng Bồ Đào Nha, nối sang stg_category_translation (cho phép warn với các danh mục chưa có bản dịch)."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_category_translation')
+                field: product_category_name
+              config:
+                where: "product_category_name is not null"
+                severity: warn
+      - name: product_name_length
+        description: "Độ dài tên sản phẩm (tính theo số ký tự)."
+      - name: product_description_length
+        description: "Độ dài mô tả sản phẩm (tính theo số ký tự)."
+      - name: product_photos_qty
+        description: "Số lượng hình ảnh hiển thị của sản phẩm."
+      - name: product_weight_g
+        description: "Trọng lượng sản phẩm (đơn vị: gram)."
+      - name: product_length_cm
+        description: "Chiều dài đóng gói sản phẩm (đơn vị: cm)."
+      - name: product_height_cm
+        description: "Chiều cao đóng gói sản phẩm (đơn vị: cm)."
+      - name: product_width_cm
+        description: "Chiều rộng đóng gói sản phẩm (đơn vị: cm)."
+
+  - name: stg_order_items
+    description: "Staging view chi tiết từng món hàng trong đơn, grain 1 dòng = 1 (order_id, order_item_id), bổ sung cột dẫn xuất total_item_value."
+    data_tests:
+      - composite_unique:
+          arguments:
+            columns:
+              - order_id
+              - order_item_id
+    columns:
+      - name: order_id
+        description: "Khóa ngoại mã đơn hàng, nối sang stg_orders."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+      - name: order_item_id
+        description: "Số thứ tự món hàng trong cùng một đơn hàng (bắt đầu từ 1)."
+        data_tests:
+          - not_null
+      - name: product_id
+        description: "Khóa ngoại mã sản phẩm, nối sang stg_products."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: product_id
+      - name: seller_id
+        description: "Mã định danh nhà bán hàng cung cấp món hàng."
+      - name: shipping_limit_date
+        description: "Hạn chót nhà bán hàng phải bàn giao món hàng cho đơn vị vận chuyển."
+      - name: price
+        description: "Giá bán của món hàng chưa bao gồm phí vận chuyển (BRL)."
+        data_tests:
+          - not_null
+          - non_negative
+      - name: freight_value
+        description: "Phí vận chuyển phân bổ cho món hàng (BRL)."
+        data_tests:
+          - not_null
+          - non_negative
+      - name: total_item_value
+        description: "Tổng giá trị món hàng sau phí vận chuyển (price + freight_value, đơn vị BRL)."
+        data_tests:
+          - not_null
+          - non_negative
+
+  - name: stg_payments
+    description: "Staging view thanh toán đơn hàng, grain 1 dòng = 1 (order_id, payment_sequential)."
+    data_tests:
+      - composite_unique:
+          arguments:
+            columns:
+              - order_id
+              - payment_sequential
+    columns:
+      - name: order_id
+        description: "Khóa ngoại mã đơn hàng được thanh toán, nối sang stg_orders."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+      - name: payment_sequential
+        description: "Số thứ tự lượt thanh toán khi một đơn hàng được trả bằng nhiều phương thức."
+        data_tests:
+          - not_null
+      - name: payment_type
+        description: "Phương thức thanh toán khách hàng sử dụng."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['boleto', 'credit_card', 'debit_card', 'not_defined', 'voucher']
+      - name: payment_value
+        description: "Số tiền giao dịch của lượt thanh toán (BRL)."
+        data_tests:
+          - not_null
+          - non_negative
+      - name: payment_installments
+        description: "Số kỳ trả góp khách hàng chọn cho lượt thanh toán này."
+        data_tests:
+          - not_null
+          - non_negative
+
+  - name: stg_reviews
+    description: "Staging view đánh giá đơn hàng, grain 1 dòng = 1 (review_id, order_id)."
+    data_tests:
+      - composite_unique:
+          arguments:
+            columns:
+              - review_id
+              - order_id
+    columns:
+      - name: review_id
+        description: "Mã định danh lượt đánh giá (có thể gắn với nhiều đơn hàng, cần ghép với order_id để tạo khóa duy nhất)."
+        data_tests:
+          - not_null
+      - name: order_id
+        description: "Khóa ngoại mã đơn hàng được đánh giá, nối sang stg_orders."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+      - name: review_score
+        description: "Điểm đánh giá mức độ hài lòng của khách hàng trên thang điểm từ 1 đến 5."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]

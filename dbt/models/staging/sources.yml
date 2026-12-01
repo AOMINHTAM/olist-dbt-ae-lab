@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: raw_data
+    schema: raw_data
+    description: "Tầng dữ liệu thô (Bronze) chứa 9 bảng CSV gốc từ bộ dữ liệu thương mại điện tử Olist Brazil nạp vào warehouse.duckdb."
+    tables:
+      - name: orders
+        description: "Bảng đơn hàng gốc (trạng thái và các mốc thời gian mua hàng, duyệt đơn, giao vận chuyển, nhận hàng)."
+      - name: order_items
+        description: "Bảng chi tiết từng món hàng thuộc mỗi đơn hàng kèm giá bán, phí vận chuyển và mã nhà bán hàng."
+      - name: order_payments
+        description: "Bảng chi tiết các lượt thanh toán theo từng phương thức và số kỳ trả góp của đơn hàng."
+      - name: order_reviews
+        description: "Bảng đánh giá và điểm hài lòng (1-5) của khách hàng sau khi nhận đơn."
+      - name: customers
+        description: "Bảng thông tin khách hàng và vị trí địa lý gắn theo từng đơn hàng (chứa cả customer_id và customer_unique_id)."
+      - name: products
+        description: "Bảng danh mục thông tin kích thước, trọng lượng và phân loại sản phẩm gốc."
+      - name: sellers
+        description: "Bảng thông tin vị trí địa lý của các nhà bán hàng trên sàn Olist."
+      - name: product_category_name_translation
+        description: "Bảng từ điển dịch tên danh mục sản phẩm từ tiếng Bồ Đào Nha sang tiếng Anh."
+      - name: geolocation
+        description: "Bảng tọa độ địa lý (kinh độ, vĩ độ) tương ứng theo mã bưu chính Brazil."

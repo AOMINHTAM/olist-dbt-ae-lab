@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: "Bảng dimension khách hàng ở mức grain 1 khách hàng duy nhất (customer_unique_id)."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: customer_unique_id
+        data_type: varchar
+        description: "Khóa chính duy nhất của khách hàng xuyên suốt lịch sử mua hàng."
+        data_tests:
+          - not_null
+          - unique
+      - name: zip_code
+        data_type: varchar
+        description: "Mã bưu chính theo đơn hàng gần nhất của khách hàng."
+        data_tests:
+          - not_null
+      - name: city
+        data_type: varchar
+        description: "Thành phố theo đơn hàng gần nhất của khách hàng."
+        data_tests:
+          - not_null
+      - name: state
+        data_type: varchar
+        description: "Bang/tỉnh theo đơn hàng gần nhất của khách hàng."
+        data_tests:
+          - not_null
+      - name: first_order_date
+        data_type: timestamp
+        description: "Thời điểm đặt đơn hàng đầu tiên."
+        data_tests:
+          - not_null
+      - name: most_recent_order_date
+        data_type: timestamp
+        description: "Thời điểm đặt đơn hàng gần nhất."
+        data_tests:
+          - not_null
+      - name: total_orders
+        data_type: bigint
+        description: "Tổng số đơn hàng khách đã đặt."
+        data_tests:
+          - not_null
+          - non_negative
+      - name: lifetime_spend
+        data_type: double
+        description: "Tổng chi tiêu trọn đời (LTV) của khách hàng."
+        data_tests:
+          - not_null
+          - non_negative
+      - name: customer_segment
+        data_type: varchar
+        description: "Phân khúc khách hàng (One-time Customer / Returning Customer)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['One-time Customer', 'Returning Customer']

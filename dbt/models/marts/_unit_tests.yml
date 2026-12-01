@@ -1,0 +1,111 @@
+version: 2
+
+unit_tests:
+  - name: test_fct_orders_pending_delivery
+    description: "Đơn hàng chưa có ngày giao thực tế phải trả về delivery_status = 'Pending Delivery', delay_days = null và is_delayed = null."
+    model: fct_orders
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_orders')
+        rows:
+          - order_id: "ord_001"
+            customer_id: "cust_001"
+            order_status: "shipped"
+            order_purchase_timestamp: "2026-10-01 10:00:00"
+            order_approved_at: "2026-10-01 10:15:00"
+            order_delivered_carrier_date: "2026-10-02 14:00:00"
+            order_delivered_customer_date: null
+            order_estimated_delivery_date: "2026-10-10 00:00:00"
+      - input: ref('stg_customers')
+        rows:
+          - customer_id: "cust_001"
+            customer_unique_id: "uniq_001"
+      - input: ref('int_order_items_agg')
+        rows:
+          - order_id: "ord_001"
+            item_count: 1
+            total_price: 100.0
+            total_freight_value: 20.0
+            total_order_cost: 120.0
+      - input: ref('int_order_payments_agg')
+        rows:
+          - order_id: "ord_001"
+            total_payment_value: 120.0
+            max_installments: 1
+            primary_payment_type: "credit_card"
+      - input: ref('int_order_reviews_agg')
+        rows: []
+    expect:
+      rows:
+        - order_id: "ord_001"
+          delivery_status: "Pending Delivery"
+          delay_days: null
+          is_delayed: null
+
+  - name: test_int_order_payments_agg_primary_payment_by_value
+    description: "Đơn thanh toán bằng 2 phương thức (credit_card 200k, voucher 50k) phải chọn credit_card làm primary_payment_type và tổng thanh toán bằng 250k."
+    model: int_order_payments_agg
+    given:
+      - input: ref('stg_payments')
+        rows:
+          - order_id: "ord_002"
+            payment_sequential: 1
+            payment_type: "voucher"
+            payment_installments: 1
+            payment_value: 50000.0
+          - order_id: "ord_002"
+            payment_sequential: 2
+            payment_type: "credit_card"
+            payment_installments: 3
+            payment_value: 200000.0
+    expect:
+      rows:
+        - order_id: "ord_002"
+          primary_payment_type: "credit_card"
+          total_payment_value: 250000.0
+          max_installments: 3
+
+  - name: test_dim_customers_dedup_and_latest_address
+    description: "Một customer_unique_id có 2 đơn ở 2 thành phố khác nhau chỉ xuất ra 1 dòng với địa chỉ của đơn mới nhất và phân khúc Returning Customer."
+    model: dim_customers
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_customers')
+        rows:
+          - customer_id: "cust_old"
+            customer_unique_id: "uniq_002"
+            zip_code: "01000"
+            city: "sao paulo"
+            state: "SP"
+          - customer_id: "cust_new"
+            customer_unique_id: "uniq_002"
+            zip_code: "20000"
+            city: "rio de janeiro"
+            state: "RJ"
+      - input: ref('stg_orders')
+        rows:
+          - order_id: "ord_old"
+            customer_id: "cust_old"
+            order_purchase_timestamp: "2026-08-01 09:00:00"
+          - order_id: "ord_new"
+            customer_id: "cust_new"
+            order_purchase_timestamp: "2026-09-15 18:30:00"
+      - input: ref('int_order_payments_agg')
+        rows:
+          - order_id: "ord_old"
+            total_payment_value: 100.0
+          - order_id: "ord_new"
+            total_payment_value: 250.0
+    expect:
+      rows:
+        - customer_unique_id: "uniq_002"
+          zip_code: "20000"
+          city: "rio de janeiro"
+          state: "RJ"
+          total_orders: 2
+          lifetime_spend: 350.0
+          customer_segment: "Returning Customer"

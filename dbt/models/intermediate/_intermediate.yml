@@ -1,0 +1,49 @@
+version: 2
+
+models:
+  - name: int_order_items_agg
+    description: "Bảng trung gian gom chi tiết món hàng từ mức 1-N xuống grain 1 dòng = 1 order_id nhằm triệt tiêu nguy cơ fan-out trước khi join vào fct_orders."
+    columns:
+      - name: order_id
+        description: "Khóa chính đơn hàng sau khi gom nhóm."
+        data_tests:
+          - not_null
+          - unique
+      - name: item_count
+        description: "Tổng số lượng món hàng (line items) trong đơn."
+      - name: total_price
+        description: "Tổng giá bán hàng hóa của đơn hàng (chưa gồm phí vận chuyển)."
+      - name: total_freight_value
+        description: "Tổng phí vận chuyển của đơn hàng."
+      - name: total_order_cost
+        description: "Tổng giá trị hàng hóa và phí vận chuyển của đơn hàng."
+
+  - name: int_order_payments_agg
+    description: "Bảng trung gian gom nhiều lượt thanh toán của cùng một đơn hàng xuống grain 1 dòng = 1 order_id và xác định phương thức thanh toán chính theo tổng giá trị cao nhất."
+    columns:
+      - name: order_id
+        description: "Khóa chính đơn hàng sau khi gom nhóm thanh toán."
+        data_tests:
+          - not_null
+          - unique
+      - name: total_payment_value
+        description: "Tổng số tiền đã thanh toán của đơn hàng trên mọi phương thức."
+      - name: max_installments
+        description: "Số kỳ trả góp lớn nhất ghi nhận trong các lượt thanh toán của đơn."
+      - name: primary_payment_type
+        description: "Phương thức thanh toán có tổng giá trị thanh toán cao nhất của đơn hàng."
+
+  - name: int_order_reviews_agg
+    description: "Bảng trung gian gom các lượt đánh giá xuống grain 1 dòng = 1 order_id."
+    columns:
+      - name: order_id
+        description: "Khóa chính đơn hàng sau khi gom nhóm đánh giá."
+        data_tests:
+          - not_null
+          - unique
+      - name: review_count
+        description: "Tổng số lượt đánh giá ghi nhận cho đơn hàng."
+      - name: avg_review_score
+        description: "Điểm đánh giá trung bình (thang 1-5) của đơn hàng."
+      - name: latest_review_date
+        description: "Thời điểm tạo đánh giá gần nhất của đơn hàng."

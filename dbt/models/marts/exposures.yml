@@ -1,0 +1,17 @@
+version: 2
+
+exposures:
+  - name: olist_executive_dashboard
+    label: "Olist Executive Revenue & Delivery SLA Dashboard"
+    type: dashboard
+    maturity: high
+    url: https://app.powerbi.com/groups/me/reports/olist-executive-dashboard
+    description: "Dashboard Power BI theo dõi doanh thu tổng, hiệu suất giao hàng đúng hạn (SLA), phân khúc khách hàng (Returning vs One-time) và cơ cấu doanh số theo danh mục sản phẩm."
+    depends_on:
+      - ref('fct_orders')
+      - ref('fct_order_items')
+      - ref('dim_customers')
+      - ref('dim_products')
+    owner:
+      name: Ao Minh Tam
+      email: AOMINHTAM@users.noreply.github.com
